@@ -13,7 +13,7 @@ Tingginya angka *dropout* berdampak langsung terhadap reputasi akademik institus
 
 ### Cakupan Proyek
 - **Tahapan:** *Business Understanding*, *Data Understanding & EDA* (beserta uji statistik *Chi-Square* dan *Mann-Whitney U*), *Data Preparation* (pemisahan data berlabel final vs data `Enrolled`, pembuatan dataset *dashboard* berlabel deskriptif, dan *stratified split*), *Modeling* (`Pipeline` dengan `ColumnTransformer` + perbandingan 4 algoritma + *tuning* `GridSearchCV`), *Evaluation* (pemilihan *threshold* via *cross-validation* data latih, evaluasi data uji, *Permutation Importance*, dan *scoring* siswa `Enrolled`), serta *Deployment* prototipe web.
-- **Tools:** Python 3.13, Scikit-Learn, Pandas, SciPy, Matplotlib/Seaborn, SQLite, Docker, Metabase, dan Streamlit.
+- **Tools:** Python 3.13, Scikit-Learn, Pandas, SciPy, Matplotlib/Seaborn, SQLite, Docker, Metabase `v0.66.2.1`, dan Streamlit.
 - **Deliverables:** `notebook.ipynb`, *Business Dashboard* Metabase (`metabase.db.mv.db` & `fkaslana-dashboard.jpeg`), *Pipeline* model (`model/dropout_pipeline.joblib`), aplikasi prototipe Streamlit (`app.py`), dan rekomendasi *action items*.
 - **Batasan Data & Waktu Prediksi:** Siswa berstatus `Enrolled` tidak disertakan dalam pelatihan maupun pengujian model karena status akhirnya belum diketahui; mereka disisihkan untuk diprediksi sebagai daftar prioritas intervensi. Karena model memanfaatkan performa Semester 1 dan Semester 2, model digunakan pada **akhir tahun pertama** (setelah nilai Semester 2 tersedia).
 
@@ -27,32 +27,36 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Menjalankan Metabase dengan Docker (`metabase/metabase:latest`) dan menghubungkan database SQLite (`data/students_performance.db`):
+Menjalankan Metabase (`v0.66.2.1`) beserta *dashboard* (`metabase.db.mv.db`) dan database SQLite (`data/students_performance.db`):
 ```bash
-docker pull metabase/metabase:latest
-docker run -d -p 3000:3000 --name metabase -v "$(pwd)/data:/metabase-data" metabase/metabase:latest
+docker pull metabase/metabase:v0.66.2.1
+docker run -d -p 3000:3000 --name metabase \
+  -v "$(pwd)/data:/metabase-data" \
+  -v "$(pwd)/metabase.db.mv.db:/metabase.db/metabase.db.mv.db" \
+  metabase/metabase:v0.66.2.1
 ```
-*(Di Windows PowerShell, ganti `$(pwd)` dengan path absolut folder proyek, misalnya `C:\Users\Fircan\.gemini\antigravity\scratch\jaya-jaya-institut\BFDS2_Fircan\data:/metabase-data`.)*
+*(Di Windows PowerShell, ganti `$(pwd)` dengan path absolut folder proyek ini.)*
 
 Akses `http://localhost:3000` dengan kredensial berikut:
 - **Email:** `root@mail.com`
 - **Password:** `root123`
 
 ## Business Dashboard
-Dashboard **Student Retention Monitoring** pada Metabase membantu Jaya Jaya Institut memantau performa siswa dan faktor-faktor yang berkaitan dengan *dropout* secara visual. Dashboard terhubung ke `/metabase-data/students_performance.db` (tabel `students_performance`) dan terdiri dari:
-- **KPI Ringkasan:** Total siswa (`4.424`), jumlah dan proporsi siswa per status (`Graduate`: 2.209 / `49,93%`, `Dropout`: 1.421 / `32,12%`, `Enrolled`: 794 / `17,95%`).
-- **Proporsi Dropout Berdasarkan Kondisi Finansial:**
-  - Kelancaran SPP (`Tuition_fees_label`): siswa menunggak mencatat tingkat *dropout* jauh lebih tinggi dibandingkan siswa yang pembayarannya lancar (pada data berstatus final: `86,55%` vs `31,87%`; pada seluruh data: `76,55%` vs `24,74%`).
-  - Status Beasiswa (`Scholarship_label`): penerima beasiswa mencatat tingkat *dropout* lebih rendah (`12,19%` dari seluruh data / `13,87%` dari data final) dibandingkan bukan penerima (`38,71%` / `48,31%`).
-  - Status Debitur (`Debtor_label`): siswa berstatus debitur mencatat tingkat *dropout* lebih tinggi (`62,03%` dari seluruh data / `67,83%` dari data final).
-- **Tingkat Dropout per Program Studi (`Course_name`):** Diurutkan dari persentase *dropout* tertinggi (*Biofuel Production Tech*, *Equinculture*, *Informatics Engineering*, dan *Management (Evening)* di atas 55%) hingga terendah (*Nursing* 17,9%).
-- **Performa Akademik Semester 1 & 2 per Status:** Perbandingan rata-rata mata kuliah lulus (`Curricular_units_1st_sem_approved` dan `Curricular_units_2nd_sem_approved`), di mana siswa *Dropout* rata-rata hanya meluluskan `2,55` MK (Sem 1) dan `1,94` MK (Sem 2) dibandingkan *Graduate* (`6,23` dan `6,18` MK).
-- **Filter Interaktif:** Filter berdasarkan Program Studi (`Course_name`) dan Waktu Kuliah (`Attendance_label`).
+Dashboard **Student Retention Monitoring — Jaya Jaya Institut** pada Metabase membantu pihak manajemen memantau performa siswa dan faktor-faktor yang berkaitan dengan *dropout* secara visual. Dashboard terhubung ke `/metabase-data/students_performance.db` (tabel `students_performance`, total `4.424` siswa) dan terdiri dari:
+- **KPI Ringkasan:** Total Siswa (`4.424`), Tingkat Dropout Keseluruhan (`32,12%`), Total Siswa Lulus / *Graduate* (`2.209`), dan Total Siswa Aktif / *Enrolled* (`794`).
+- **Distribusi Status Siswa (*Pie Chart*):** Menampilkan komposisi status `Graduate` (`49,93%`), `Dropout` (`32,12%`), dan `Enrolled` (`17,95%`).
+- **Tingkat Dropout (%) Berdasarkan Kelancaran SPP:** Siswa yang menunggak (*Overdue*) memiliki tingkat *dropout* **`86,55%`**, jauh di atas siswa yang pembayarannya lancar (*Up-to-date*) sebesar **`24,74%`**.
+- **Tingkat Dropout (%) Berdasarkan Status Beasiswa:** Penerima beasiswa memiliki tingkat *dropout* **`12,19%`**, jauh lebih rendah dibandingkan bukan penerima beasiswa sebesar **`38,71%`**.
+- **Tingkat Dropout (%) Berdasarkan Status Debitur:** Siswa yang memiliki tunggakan (*Debitur*) mencatat tingkat *dropout* **`62,03%`** dibandingkan non-debitur sebesar **`28,28%`**.
+- **Tingkat Dropout (%) per Program Studi:** Diurutkan dari persentase tertinggi ke terendah, dengan angka tertinggi pada *Biofuel Production Tech* (`66,67%`), *Equinculture* (`55,32%`), *Informatics Engineering* (`54,12%`), dan *Management (Evening)* (`50,75%`).
+- **Rata-rata Mata Kuliah Lulus (Sem 1 & 2) per Status:** Siswa *Graduate* rata-rata meluluskan `6,23` MK (Sem 1) dan `6,18` MK (Sem 2), sedangkan siswa *Dropout* hanya `2,55` MK (Sem 1) dan `1,94` MK (Sem 2).
+- **Tingkat Dropout (%) Berdasarkan Kelompok Usia:** Memperlihatkan kecenderungan peningkatan proporsi *dropout* seiring bertambahnya usia saat mendaftar.
+- **Filter Interaktif:** Tersedia filter **Program Studi** (`Course_name`) dan **Waktu Kuliah** (`Attendance_label`) di bagian atas *dashboard*.
 
 ![Dashboard](fkaslana-dashboard.jpeg)
 
 ## Model Machine Learning
-**Model terpilih:** **Gradient Boosting Classifier (Tuned)** di dalam satu `Pipeline` (`OneHotEncoder` + `StandardScaler` + `GradientBoostingClassifier`) yang disimpan di `model/dropout_pipeline.joblib`. Model dilatih hanya pada **2.904 siswa** berstatus final (`Dropout` vs `Graduate`; *stratified 80/20 split*), dengan *hyperparameter tuning* `GridSearchCV` berbasis **PR-AUC (`average_precision`)**.
+**Model terpilih:** **Gradient Boosting Classifier (Tuned)** di dalam satu `Pipeline` (`OneHotEncoder` + `StandardScaler` + `GradientBoostingClassifier`) yang disimpan di `model/dropout_pipeline.joblib`. Model dilatih hanya pada **2.904 siswa** berstatus final (`Dropout` vs `Graduate`; *stratified 80/20 split*), dengan *hyperparameter tuning* `GridSearchCV` pada **Gradient Boosting Classifier** berbasis **PR-AUC (`average_precision`)**.
 
 Perbandingan 5-fold *Stratified Cross-Validation* pada data latih (`n = 2.904`):
 - **Logistic Regression (Baseline):** CV PR-AUC `0,9451` | CV ROC-AUC `0,9468`
@@ -91,21 +95,21 @@ Prototype juga dapat diakses melalui Streamlit Community Cloud: [Student Dropout
 ## Conclusion
 
 ### 1. Kesimpulan Analisis Data (EDA & Dashboard)
-Berdasarkan hasil eksplorasi data (EDA), uji statistik, dan *dashboard* Metabase **Student Retention Monitoring**:
-1. **Tingkat Dropout:** Dari 4.424 data siswa Jaya Jaya Institut, tercatat **1.421 siswa (`32,12%`) mengalami *dropout***, **2.209 siswa (`49,93%`) lulus (*graduate*)**, dan **794 siswa (`17,95%`) masih aktif (*enrolled*)**.
+Berdasarkan hasil eksplorasi data (EDA), uji statistik pada data berstatus final (`Dropout` vs `Graduate`, `n = 3.630`), dan *dashboard* Metabase (`n = 4.424`):
+1. **Tingkat Dropout:** Dari 4.424 siswa Jaya Jaya Institut, tercatat **1.421 siswa (`32,12%`) mengalami *dropout***, **2.209 siswa (`49,93%`) lulus (*graduate*)**, dan **794 siswa (`17,95%`) masih aktif (*enrolled*)**.
 2. **Faktor dan Karakteristik yang Berkaitan dengan Dropout:**
-   - **Performa Akademik Semester 1 & 2:** Siswa *dropout* rata-rata hanya meluluskan `2,55` MK (nilai `7,26`) di Semester 1 dan `1,94` MK (nilai `5,90`) di Semester 2, jauh tertinggal dibandingkan siswa *graduate* yang meluluskan `6,23` MK (nilai `12,64`) di Semester 1 dan `6,18` MK (nilai `12,70`) di Semester 2. Korelasi negatif terkuat terhadap *dropout* ditemukan pada jumlah MK lulus Semester 2 (`r = -0,65`) dan nilai Semester 2 (`r = -0,61`).
-   - **Kondisi Finansial:** Pada data berstatus final (`Dropout` vs `Graduate`), siswa yang menunggak SPP (`Tuition_fees_up_to_date = 0`) memiliki proporsi *dropout* **`86,55%`** dibandingkan **`31,87%`** pada siswa yang pembayarannya lancar (atau `76,55%` vs `24,74%` pada seluruh data; *Chi-Square* `p < 0,001`). Siswa berstatus debitur mencatat proporsi *dropout* **`67,83%`** vs **`35,44%`** pada non-debitur (`p < 0,001`), sedangkan penerima beasiswa hanya **`13,87%`** vs **`48,31%`** pada bukan penerima beasiswa (`p < 0,001`).
-   - **Program Studi & Demografi:** Tingkat *dropout* berbeda signifikan antar program studi (`p < 0,001`), tertinggi di *Biofuel Production Tech* (`88,9%`), *Equinculture* (`65,0%`), *Informatics Engineering* (`58,2%`), dan *Management (Evening)* (`56,4%`), serta terendah di *Nursing* (`17,9%`). Selain itu, siswa *dropout* cenderung berusia lebih tua saat mendaftar (median `23` tahun vs `19` tahun pada *graduate*, *Mann-Whitney* `p < 0,001`) dan lebih tinggi pada kelas malam (`51,25%` vs `37,54%`, `p < 0,001`).
-3. **Monitoring Berkelanjutan:** *Dashboard* Metabase memfasilitasi pemantauan KPI status siswa, tingkat *dropout* per kategori finansial dan program studi, serta perbandingan performa semester 1 & 2 secara interaktif dengan filter program studi dan waktu kuliah.
+   - **Performa Akademik Semester 1 & 2:** Siswa *dropout* rata-rata hanya meluluskan `2,55` MK (nilai `7,26`) di Semester 1 dan `1,94` MK (nilai `5,90`) di Semester 2, jauh tertinggal dibandingkan siswa *graduate* (`6,23` MK dengan nilai `12,64` di Semester 1, dan `6,18` MK dengan nilai `12,70` di Semester 2). Korelasi negatif terkuat terhadap *dropout* berada pada jumlah MK lulus Semester 2 (`r = -0,65`) dan nilai Semester 2 (`r = -0,61`).
+   - **Kondisi Finansial:** Pada data berstatus final (`n = 3.630`), siswa menunggak SPP (`Tuition_fees_up_to_date = 0`) mencatat proporsi *dropout* **`94,03%`** vs **`30,66%`** pada siswa lancar (`p < 0,001`; atau `86,55%` vs `24,74%` pada seluruh data), siswa debitur **`75,54%`** vs **`34,47%`** (`p < 0,001`; `62,03%` vs `28,28%` pada seluruh data), dan penerima beasiswa hanya **`13,83%`** vs **`48,37%`** pada non-penerima (`p < 0,001`; `12,19%` vs `38,71%` pada seluruh data).
+   - **Program Studi & Demografi:** Tingkat *dropout* berbeda signifikan antar program studi (`p < 0,001`). Pada data berstatus final, 5 program studi dengan proporsi *dropout* di atas 55% adalah *Biofuel Production Tech* (`88,89%`), *Informatics Engineering* (`86,79%`), *Equinculture* (`65,00%`), *Management (Evening)* (`63,55%`), dan *Basic Education* (`59,86%`). Selain itu, siswa *dropout* cenderung berusia lebih tua (median `23` tahun vs `19` tahun, `p < 0,001`), lebih tinggi pada kelas malam (`50,74%` vs `37,68%`, `p < 0,001`), serta lebih tinggi pada laki-laki (`56,12%` vs `30,24%`, `p < 0,001`).
+3. **Monitoring Berkelanjutan:** *Dashboard* Metabase **Student Retention Monitoring** memvisualisasikan KPI status siswa, tingkat *dropout* per faktor finansial, program studi, kelompok usia, serta rata-rata MK lulus Semester 1 & 2 secara interaktif dengan filter Program Studi dan Waktu Kuliah.
 
 ### 2. Kesimpulan Pemodelan Machine Learning (Performa Model & Kontribusi Fitur)
-1. **Performa Model Prediksi:** Model terpilih **Gradient Boosting Classifier (Tuned)** dalam `Pipeline` (`model/dropout_pipeline.joblib`) mampu mendeteksi **91,90% siswa *dropout*** (*Recall* = `0,9190`) pada data uji (`n = 726`, *threshold* `0,40`) dengan **Precision `0,8878`**, **F1-Score `0,9031`**, **ROC-AUC `0,9727`**, dan **PR-AUC `0,9723`**.
-2. **Fitur Paling Berkontribusi pada Kinerja Model:** Berdasarkan analisis *Permutation Importance* pada `Pipeline`, fitur yang paling berkontribusi terhadap keputusan prediksi model adalah `Curricular_units_2nd_sem_approved` (`0,2523`), diikuti `Tuition_fees_up_to_date` (`0,0197`), `Curricular_units_1st_sem_approved` (`0,0184`), `Curricular_units_1st_sem_enrolled` (`0,0120`), `Curricular_units_2nd_sem_enrolled` (`0,0111`), dan `Course` (`0,0088`). *(Catatan: nilai ini menjelaskan kontribusi fitur terhadap kinerja model prediksi, bukan hubungan sebab-akibat langsung, dan konsisten dengan pola yang ditemukan pada tahap EDA.)*
-3. **Pemanfaatan pada Siswa Aktif (`Enrolled`):** Melalui prototipe Streamlit (`app.py`), model telah digunakan untuk memprediksi **794 siswa `Enrolled`** dan mengidentifikasi **323 siswa (`40,68%`) berisiko tinggi** serta **103 siswa (`12,97%`) berisiko sedang** sebagai daftar prioritas bimbingan khusus.
+1. **Performa Model Prediksi:** Model **Gradient Boosting Classifier (Tuned)** dalam `Pipeline` (`model/dropout_pipeline.joblib`) mampu mendeteksi **91,90% siswa *dropout*** (*Recall* = `0,9190`) pada data uji (`n = 726`, *threshold* `0,40`) dengan **Precision `0,8878`**, **F1-Score `0,9031`**, **ROC-AUC `0,9727`**, dan **PR-AUC `0,9723`**.
+2. **Fitur Paling Berkontribusi pada Kinerja Model:** Berdasarkan *Permutation Importance* pada `Pipeline`, fitur yang paling berkontribusi terhadap prediksi model adalah `Curricular_units_2nd_sem_approved` (`0,2523`), diikuti `Tuition_fees_up_to_date` (`0,0197`), `Curricular_units_1st_sem_approved` (`0,0184`), `Curricular_units_1st_sem_enrolled` (`0,0120`), `Curricular_units_2nd_sem_enrolled` (`0,0111`), dan `Course` (`0,0088`). *(Nilai ini menjelaskan kontribusi fitur terhadap kinerja model prediksi, bukan hubungan sebab-akibat langsung.)*
+3. **Pemanfaatan pada Siswa Aktif (`Enrolled`):** Melalui prototipe Streamlit (`app.py`), model telah memetakan **794 siswa `Enrolled`** dan mengidentifikasi **323 siswa (`40,68%`) berisiko tinggi** serta **103 siswa (`12,97%`) berisiko sedang** sebagai daftar prioritas bimbingan khusus.
 
 ### Rekomendasi Action Items
 - **Penjaringan Prioritas Akhir Tahun Pertama:** Gunakan prototipe Streamlit (`app.py`) setiap akhir Semester 2 untuk memeringkat seluruh mahasiswa aktif berdasarkan probabilitas *dropout*, dan prioritaskan **323 siswa berisiko tinggi** untuk konseling wajib bersama dosen wali.
 - **Sinyal Dini Finansial & Skema Bantuan SPP:** Jadikan keterlambatan pembayaran SPP (`Tuition_fees_up_to_date = 0`) dan status debitur sebagai pemicu otomatis bagi bagian kemahasiswaan untuk menawarkan opsi cicilan atau prioritas beasiswa sebelum mahasiswa berhenti kuliah.
-- **Program Remedial & Tutor Sebaya:** Wajibkan pendampingan belajar bagi mahasiswa yang meluluskan ≤ 2 mata kuliah di Semester 1/2, khususnya pada program studi dengan tingkat *dropout* tinggi (*Informatics Engineering*, *Equinculture*, *Management (Evening)*).
+- **Program Remedial & Tutor Sebaya:** Wajibkan pendampingan belajar bagi mahasiswa yang meluluskan ≤ 2 mata kuliah di Semester 1/2, khususnya pada program studi dengan tingkat *dropout* tinggi (*Informatics Engineering*, *Equinculture*, *Management (Evening)*, *Basic Education*).
 - **Evaluasi Kurikulum & Dukungan Kelas Malam/Mahasiswa Dewasa:** Sediakan jadwal bimbingan fleksibel atau materi *asynchronous* bagi mahasiswa kelas malam dan mahasiswa berusia lebih matang yang memiliki beban kerja di luar kampus.
